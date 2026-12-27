@@ -1,0 +1,14 @@
+# SYNTHETIC data invented for demonstration only.
+# Segment A-J are not real highways; no value here is a measured statistic.
+# Axle classes: legal 80 kN, mild 95 kN, moderate 110 kN, severe 130 kN.
+segment,capacity_m_esal,design_life_years,trucks_per_day,legal_esal_per_truck,growth_pct_per_year,years_in_service,share_legal_pct,share_mild_pct,share_moderate_pct,share_severe_pct
+Segment A,80.0,20.0,2200,2.4,4.5,5.0,60.0,24.0,11.0,5.0
+Segment B,60.0,20.0,3100,2.8,5.5,6.0,45.0,28.0,17.0,10.0
+Segment C,100.0,20.0,1800,2.2,3.5,3.0,72.0,18.0,7.0,3.0
+Segment D,45.0,15.0,2600,2.6,5.0,8.0,50.0,26.0,15.0,9.0
+Segment E,90.0,20.0,3400,3.0,6.0,7.0,40.0,30.0,19.0,11.0
+Segment F,70.0,20.0,1500,2.1,4.0,12.0,66.0,20.0,9.0,5.0
+Segment G,55.0,15.0,2000,2.5,4.8,6.0,58.0,25.0,12.0,5.0
+Segment H,120.0,20.0,4200,3.1,5.2,4.0,48.0,27.0,16.0,9.0
+Segment I,65.0,20.0,1200,2.0,3.0,14.0,78.0,14.0,6.0,2.0
+Segment J,50.0,15.0,2900,2.7,5.8,5.0,38.0,31.0,20.0,11.0

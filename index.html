@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD Axle Overload Pavement Life — screening demo</title>
+<meta name="description" content="Screening tool: how overloaded truck axles shorten Bangladesh highway pavement life, using the fourth-power load equivalency approximation. Illustrative data only.">
+<style>
+  :root{
+    --forest:#052e16; --pine:#166534; --lime:#65a30d; --mint:#f0fdf4;
+    --cream:#faf6ee; --sand:#e8dcc3; --card:#fffdf8; --ink:#1c2a1e;
+    --muted:#5b6b5d; --terra:#b45309; --terra-soft:#fdeeda; --line:#e3d9c4;
+    --bad:#9a3412; --bad-soft:#fde8dd; --good-soft:#e7f6e3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Iowan Old Style','Times New Roman',serif;
+    background:linear-gradient(180deg,#f6efdd 0%,var(--cream) 340px);color:var(--ink)}
+  .sans{font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  header{background:linear-gradient(120deg,var(--forest) 0%,var(--pine) 62%,#3f6212 100%);
+    color:#f7f3e6;padding:34px 20px 28px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+  header .wrap{padding:0}
+  h1{margin:0 0 8px;font-size:clamp(26px,4vw,40px);line-height:1.12;font-weight:700}
+  header p{margin:0;max-width:760px;font-size:16px;line-height:1.55;color:#e6efdb}
+  .badge{display:inline-block;margin-bottom:12px;padding:4px 12px;border:1px solid #a3c585;
+    border-radius:999px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#d9ecc4}
+  main{padding:22px 0 40px}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;box-shadow:0 2px 10px rgba(60,50,20,.06);margin-bottom:18px}
+  .card h2{margin:0 0 12px;font-size:19px;color:var(--forest)}
+  .card h3{margin:16px 0 8px;font-size:15.5px;color:var(--pine)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  button.preset{font:inherit;font-size:13.5px;padding:7px 13px;border-radius:999px;cursor:pointer;
+    border:1.5px solid var(--pine);background:var(--mint);color:var(--forest)}
+  button.preset:hover,button.preset.active{background:var(--pine);color:#fff}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}
+  label.f{display:block;margin:12px 0 0;font-size:13.5px;color:var(--muted)}
+  label.f span{display:flex;justify-content:space-between;margin-bottom:4px}
+  label.f b{color:var(--ink);font-weight:600}
+  input[type=number]{width:100%;padding:8px 10px;font:inherit;font-size:15px;
+    border:1.5px solid var(--sand);border-radius:10px;background:#fff;color:var(--ink)}
+  input[type=number]:focus{outline:2px solid var(--lime);border-color:var(--lime)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #efe6d0}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  td input{width:76px;padding:5px 7px;font:inherit;font-size:14px;text-align:right;
+    border:1.5px solid var(--sand);border-radius:8px;background:#fff}
+  .warn{display:none;margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13.5px;
+    background:var(--terra-soft);color:var(--bad);border:1px solid #f0c9a8}
+  .verdict{border-radius:16px;padding:16px 20px;margin-bottom:18px;font-size:17px;line-height:1.5;
+    border:1.5px solid}
+  .verdict.bad{background:var(--bad-soft);border-color:#e5a37e;color:#5f2408}
+  .verdict.mid{background:var(--terra-soft);border-color:#e8c184;color:#5c3a06}
+  .verdict.good{background:var(--good-soft);border-color:#9ccc8f;color:#173d12}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;
+    box-shadow:0 2px 10px rgba(60,50,20,.06)}
+  .kpi .v{font-size:27px;font-weight:700;color:var(--forest);line-height:1.15}
+  .kpi .v.terra{color:var(--terra)}
+  .kpi .k{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:3px}
+  .kpi .s{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
+  canvas{width:100%;display:block}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 2px}
+  .sw{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+  .tornado-row{display:grid;grid-template-columns:190px 1fr 118px;gap:10px;align-items:center;
+    padding:5px 0;font-size:13.5px}
+  @media(max-width:640px){.tornado-row{grid-template-columns:120px 1fr 96px}}
+  .track{position:relative;height:18px;background:#f3ecd9;border-radius:6px}
+  .bar{position:absolute;top:3px;height:12px;border-radius:4px;
+    background:linear-gradient(90deg,var(--lime),var(--terra))}
+  .base{position:absolute;top:0;height:18px;width:2px;background:var(--forest)}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  .pill.mid{background:var(--terra-soft);color:var(--terra)}
+  .pill.good{background:var(--good-soft);color:var(--pine)}
+  footer{padding:0 0 34px;font-size:13.5px;color:var(--muted);line-height:1.6}
+  code{background:#f3ecd9;padding:1px 6px;border-radius:6px;font-size:.92em}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge sans">Civil engineering · screening tool</span>
+    <h1>How much pavement life do overloaded axles steal?</h1>
+    <p>A screening model for Bangladesh highways: the fourth-power law turns a modest
+    axle overload into several times the pavement damage. Set the traffic mix and see
+    how many years of design life disappear — and what enforcement or an overlay buys back.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card" aria-label="Inputs">
+      <h2>Inputs</h2>
+      <div class="presets sans">
+        <button class="preset" data-preset="light">Lightly overloaded</button>
+        <button class="preset active" data-preset="typical">Typical screening case</button>
+        <button class="preset" data-preset="severe">Severe overload</button>
+      </div>
+      <p class="note">Presets are <b>illustrative screening cases</b>, not measured
+      Bangladesh statistics. Edit any value — results update live.</p>
+
+      <label class="f sans"><span><b>Design capacity</b> million ESAL</span>
+        <input type="number" id="capacity" value="75" min="1" step="1"></label>
+      <label class="f sans"><span><b>Design life</b> years</span>
+        <input type="number" id="designLife" value="20" min="1" step="1"></label>
+      <label class="f sans"><span><b>Trucks per day</b> both directions</span>
+        <input type="number" id="trucks" value="2500" min="0" step="50"></label>
+      <label class="f sans"><span><b>Legal ESAL per truck</b> if all axles legal</span>
+        <input type="number" id="esalPerTruck" value="2.5" min="0" step="0.1"></label>
+      <label class="f sans"><span><b>Traffic growth</b> % per year</span>
+        <input type="number" id="growth" value="5" step="0.5"></label>
+      <label class="f sans"><span><b>Years already in service</b></span>
+        <input type="number" id="elapsed" value="6" min="0" step="0.5"></label>
+      <label class="f sans"><span><b>Damage exponent</b> 4 = fourth-power law</span>
+        <input type="number" id="exponent" value="4" min="1" max="6" step="0.1"></label>
+
+      <h3>Axle-load mix</h3>
+      <div class="scroll"><table class="sans">
+        <thead><tr><th>Class</th><th>Load (kN)</th><th>Share (%)</th><th>LEF</th><th>Damage</th></tr></thead>
+        <tbody id="classRows"></tbody>
+      </table></div>
+      <div class="warn sans" id="shareWarn"></div>
+      <p class="note">Reference axle = 80 kN. LEF = (load / 80)<sup>exponent</sup>.
+      Shares are normalised automatically if they do not sum to 100%.</p>
+    </section>
+
+    <div>
+      <div class="verdict mid sans" id="verdict"></div>
+
+      <div class="kpis sans">
+        <div class="kpi"><div class="v terra" id="kMult">–</div><div class="k">Damage multiplier</div>
+          <div class="s">vs all-legal traffic</div></div>
+        <div class="kpi"><div class="v" id="kLife">–</div><div class="k">Pavement life</div>
+          <div class="s" id="kLifeSub"></div></div>
+        <div class="kpi"><div class="v terra" id="kLost">–</div><div class="k">Life lost to overload</div>
+          <div class="s" id="kLostSub"></div></div>
+        <div class="kpi"><div class="v" id="kRemain">–</div><div class="k">Remaining life</div>
+          <div class="s" id="kRemainSub"></div></div>
+        <div class="kpi"><div class="v" id="kConsumed">–</div><div class="k">Capacity consumed</div>
+          <div class="s" id="kConsumedSub"></div></div>
+        <div class="kpi"><div class="v terra" id="kProb">–</div><div class="k">P(life &lt; design life)</div>
+          <div class="s" id="kProbSub"></div></div>
+      </div>
+
+      <section class="card">
+        <h2>Cumulative damage vs capacity</h2>
+        <canvas id="chartCum" height="300"></canvas>
+        <div class="legend sans">
+          <span><span class="sw" style="background:#b45309"></span>Actual axle mix</span>
+          <span><span class="sw" style="background:#65a30d"></span>All-legal traffic</span>
+          <span><span class="sw" style="background:#052e16"></span>Design capacity</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Who causes the damage?</h2>
+        <canvas id="chartContrib" height="210"></canvas>
+        <p class="note">Share of trucks (pale) vs share of pavement damage (solid) by axle class.
+        A small severe-overload minority can cause a quarter of all damage.</p>
+      </section>
+
+      <section class="card">
+        <h2>What buys the life back?</h2>
+        <div class="scroll"><table class="sans">
+          <thead><tr><th>Scenario</th><th>Multiplier</th><th>Life (yr)</th><th>Gain (yr)</th><th>Remaining (yr)</th></tr></thead>
+          <tbody id="scenarioRows"></tbody>
+        </table></div>
+      </section>
+
+      <section class="card">
+        <h2>Uncertainty — Monte Carlo</h2>
+        <canvas id="chartMc" height="230"></canvas>
+        <p class="note sans" id="mcText"></p>
+        <p class="note">3,000 seeded samples. Exponent ~ triangular 3.5–4.5, growth ±1.5 pp,
+        trucks/day ±15%, axle shares jittered (lognormal) and renormalised.</p>
+      </section>
+
+      <section class="card">
+        <h2>What matters most? (sensitivity)</h2>
+        <div id="tornado" class="sans"></div>
+        <p class="note">One-at-a-time perturbations; bar = resulting life range,
+        dark tick = current case. Ranked by swing.</p>
+      </section>
+
+      <section class="card">
+        <h2>Synthetic segment portfolio</h2>
+        <div class="scroll"><table class="sans">
+          <thead><tr><th>Segment</th><th>Multiplier</th><th>Life (yr)</th><th>Remaining (yr)</th><th>Consumed</th><th>Status</th></tr></thead>
+          <tbody id="segmentRows"></tbody>
+        </table></div>
+        <p class="note"><b>Synthetic data</b> (Segment A–J, invented for demonstration —
+        not real highways or measured statistics; same data as
+        <code>synthetic_segments.csv</code>). Ranked by remaining life, shortest first.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <p><b>Method &amp; honesty.</b> Load equivalency factor LEF = (P / 80 kN)<sup>exponent</sup>
+    (fourth-power approximation from the AASHO Road Test tradition). Real AASHTO load
+    equivalency factors also depend on pavement structure and terminal serviceability, so
+    this is a <b>screening / educational tool only</b> — not a substitute for AASHTO or
+    Roads and Highways Department (RHD) pavement design. All presets and segments are
+    illustrative/synthetic; no number here is a measured Bangladesh statistic.
+    Companion Python model: <code>pavement.py</code> (same formulas, unit-tested).</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+/* ================= Pure model (mirrors pavement.py exactly) ================= */
+var REFERENCE_AXLE_KN = 80;
+
+function lef(loadKn, exponent){ return Math.pow(loadKn / REFERENCE_AXLE_KN, exponent); }
+
+function normalisedShares(classes){
+  var total = classes.reduce(function(s,c){return s + c.share;}, 0);
+  if (total <= 0) throw new Error("shares must sum to more than zero");
+  return classes.map(function(c){ return c.share / total; });
+}
+function damageMultiplier(classes, exponent){
+  var s = normalisedShares(classes);
+  return classes.reduce(function(sum,c,i){ return sum + s[i] * lef(c.load, exponent); }, 0);
+}
+function classContributions(classes, exponent){
+  var s = normalisedShares(classes);
+  var raw = classes.map(function(c,i){ return s[i] * lef(c.load, exponent); });
+  var total = raw.reduce(function(a,b){return a+b;},0);
+  return raw.map(function(r){ return r / total; });
+}
+function annualEsal(trucksPerDay, esalPerTruck, multiplier){
+  return trucksPerDay * 365 * esalPerTruck * (multiplier === undefined ? 1 : multiplier);
+}
+function cumulativeEsal(firstYear, growthRate, years){
+  if (years <= 0 || firstYear <= 0) return 0;
+  if (Math.abs(growthRate) < 1e-12) return firstYear * years;
+  return firstYear * (Math.pow(1 + growthRate, years) - 1) / growthRate;
+}
+function lifeToCapacity(capacityEsal, firstYearEsal, growthRate){
+  if (capacityEsal <= 0) return 0;
+  if (firstYearEsal <= 0) return Infinity;
+  if (Math.abs(growthRate) < 1e-12) return capacityEsal / firstYearEsal;
+  var arg = 1 + capacityEsal * growthRate / firstYearEsal;
+  if (arg <= 0) return Infinity;
+  return Math.log(arg) / Math.log1p(growthRate);
+}
+function analyse(cs){
+  var g = cs.growth / 100, capacity = cs.capacity * 1e6;
+  var mult = damageMultiplier(cs.classes, cs.exponent);
+  var annualLegal = annualEsal(cs.trucks, cs.esalPerTruck);
+  var annualActual = annualEsal(cs.trucks, cs.esalPerTruck, mult);
+  var lifeLegal = lifeToCapacity(capacity, annualLegal, g);
+  var lifeActual = lifeToCapacity(capacity, annualActual, g);
+  var consumedPct = 100 * cumulativeEsal(annualActual, g, cs.elapsed) / capacity;
+  return {
+    multiplier: mult, annualLegal: annualLegal, annualActual: annualActual,
+    lifeLegal: lifeLegal, lifeActual: lifeActual,
+    lifeLost: lifeLegal - lifeActual,
+    lifeLostPct: isFinite(lifeLegal) && lifeLegal > 0 ? 100 * (lifeLegal - lifeActual) / lifeLegal : 0,
+    consumedPct: consumedPct,
+    remaining: Math.max(0, lifeActual - cs.elapsed),
+    exceeded: consumedPct >= 100,
+    contributions: classContributions(cs.classes, cs.exponent),
+    sharesNorm: normalisedShares(cs.classes)
+  };
+}
+function cloneCase(cs, overrides){
+  var out = {capacity:cs.capacity, designLife:cs.designLife, trucks:cs.trucks,
+    esalPerTruck:cs.esalPerTruck, growth:cs.growth, elapsed:cs.elapsed,
+    exponent:cs.exponent,
+    classes:cs.classes.map(function(c){return {name:c.name, load:c.load, share:c.share};})};
+  if (overrides) for (var k in overrides) out[k] = overrides[k];
+  return out;
+}
+function shiftOverloadToLegal(classes, keepFraction){
+  var moved = 0;
+  for (var i = 1; i < classes.length; i++) moved += classes[i].share * (1 - keepFraction);
+  return classes.map(function(c,i){
+    return {name:c.name, load:c.load,
+      share: i === 0 ? c.share + moved : c.share * keepFraction};
+  });
+}
+function scenarios(cs){
+  var variants = [
+    ["Do nothing", cloneCase(cs)],
+    ["Enforcement halves overload",
+      cloneCase(cs, {classes: shiftOverloadToLegal(cs.classes, 0.5)})],
+    ["Strict enforcement (90% of overload removed)",
+      cloneCase(cs, {classes: shiftOverloadToLegal(cs.classes, 0.1)})],
+    ["Structural overlay (+50% capacity)",
+      cloneCase(cs, {capacity: cs.capacity * 1.5})],
+    ["Strict enforcement + overlay",
+      cloneCase(cs, {classes: shiftOverloadToLegal(cs.classes, 0.1),
+                     capacity: cs.capacity * 1.5})]
+  ];
+  var base = null;
+  return variants.map(function(v){
+    var r = analyse(v[1]);
+    if (base === null) base = r.lifeActual;
+    return {name:v[0], multiplier:r.multiplier, life:r.lifeActual,
+            gain:r.lifeActual - base, remaining:r.remaining};
+  });
+}
+function sensitivity(cs){
+  var base = analyse(cs).lifeActual;
+  function scaledOverload(f){
+    return cs.classes.map(function(c,i){
+      return {name:c.name, load:c.load, share: i === 0 ? c.share : c.share * f};
+    });
+  }
+  var drivers = [
+    ["Axle-load exponent (±0.5)",
+      cloneCase(cs,{exponent:Math.max(0.1,cs.exponent-0.5)}),
+      cloneCase(cs,{exponent:cs.exponent+0.5})],
+    ["Traffic growth (±1 pp/yr)",
+      cloneCase(cs,{growth:cs.growth-1}), cloneCase(cs,{growth:cs.growth+1})],
+    ["Trucks per day (±15%)",
+      cloneCase(cs,{trucks:cs.trucks*0.85}), cloneCase(cs,{trucks:cs.trucks*1.15})],
+    ["Design capacity (±20%)",
+      cloneCase(cs,{capacity:cs.capacity*0.8}), cloneCase(cs,{capacity:cs.capacity*1.2})],
+    ["Legal ESAL per truck (±15%)",
+      cloneCase(cs,{esalPerTruck:cs.esalPerTruck*0.85}),
+      cloneCase(cs,{esalPerTruck:cs.esalPerTruck*1.15})],
+    ["Overloaded share (×0.75 / ×1.25)",
+      cloneCase(cs,{classes:scaledOverload(0.75)}),
+      cloneCase(cs,{classes:scaledOverload(1.25)})]
+  ];
+  var rows = drivers.map(function(d){
+    var lo = analyse(d[1]).lifeActual, hi = analyse(d[2]).lifeActual;
+    return {driver:d[0], base:base, lifeLow:lo, lifeHigh:hi,
+            swing:Math.abs(hi-lo)};
+  });
+  rows.sort(function(a,b){ return b.swing - a.swing; });
+  return rows;
+}
+/* Seeded RNG (mulberry32) + triangular + Box-Muller normal */
+function mulberry32(seed){
+  var a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function triangular(rng, lo, hi, mode){
+  var u = rng(), c = (mode - lo) / (hi - lo);
+  if (u < c) return lo + Math.sqrt(u * (hi - lo) * (mode - lo));
+  return hi - Math.sqrt((1 - u) * (hi - lo) * (hi - mode));
+}
+function gauss(rng){
+  var u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function percentile(sorted, pct){
+  var rank = (pct / 100) * (sorted.length - 1);
+  var lo = Math.floor(rank), hi = Math.min(lo + 1, sorted.length - 1);
+  return sorted[lo] * (1 - (rank - lo)) + sorted[hi] * (rank - lo);
+}
+function monteCarlo(cs, samples, seed){
+  var rng = mulberry32(seed);
+  var modeExp = Math.min(4.5, Math.max(3.5, cs.exponent));
+  var lives = [], below = 0;
+  for (var n = 0; n < samples; n++){
+    var exponent = triangular(rng, 3.5, 4.5, modeExp);
+    var growth = triangular(rng, cs.growth - 1.5, cs.growth + 1.5, cs.growth);
+    var trucks = cs.trucks * triangular(rng, 0.85, 1.15, 1.0);
+    var jittered = cs.classes.map(function(c,i){
+      var sigma = i === 0 ? 0.15 : 0.35;
+      return {name:c.name, load:c.load,
+        share: c.share > 0 ? c.share * Math.exp(gauss(rng) * sigma) : 0};
+    });
+    var mult = damageMultiplier(jittered, exponent);
+    var annual = annualEsal(trucks, cs.esalPerTruck, mult);
+    var life = lifeToCapacity(cs.capacity * 1e6, annual, growth / 100);
+    if (life < cs.designLife) below++;
+    lives.push(Math.min(life, 200));
+  }
+  var sorted = lives.slice().sort(function(a,b){return a-b;});
+  return {samples:samples, lives:lives, pBelow:below/samples,
+    median:percentile(sorted,50), p10:percentile(sorted,10),
+    p90:percentile(sorted,90)};
+}
+/* Synthetic segments — mirror synthetic_segments.csv / pavement.py */
+var SEGMENT_LOADS = [80,95,110,130];
+var SEGMENT_NAMES = ["Legal","Mild overload","Moderate overload","Severe overload"];
+var SYNTHETIC_SEGMENTS = [
+  ["Segment A",80,20,2200,2.4,4.5,5,[60,24,11,5]],
+  ["Segment B",60,20,3100,2.8,5.5,6,[45,28,17,10]],
+  ["Segment C",100,20,1800,2.2,3.5,3,[72,18,7,3]],
+  ["Segment D",45,15,2600,2.6,5.0,8,[50,26,15,9]],
+  ["Segment E",90,20,3400,3.0,6.0,7,[40,30,19,11]],
+  ["Segment F",70,20,1500,2.1,4.0,12,[66,20,9,5]],
+  ["Segment G",55,15,2000,2.5,4.8,6,[58,25,12,5]],
+  ["Segment H",120,20,4200,3.1,5.2,4,[48,27,16,9]],
+  ["Segment I",65,20,1200,2.0,3.0,14,[78,14,6,2]],
+  ["Segment J",50,15,2900,2.7,5.8,5,[38,31,20,11]]
+];
+function rankSegments(){
+  var rows = SYNTHETIC_SEGMENTS.map(function(r){
+    var cs = {capacity:r[1], designLife:r[2], trucks:r[3], esalPerTruck:r[4],
+      growth:r[5], elapsed:r[6], exponent:4,
+      classes:r[7].map(function(s,i){
+        return {name:SEGMENT_NAMES[i], load:SEGMENT_LOADS[i], share:s};})};
+    var a = analyse(cs);
+    return {segment:r[0], multiplier:a.multiplier, life:a.lifeActual,
+      remaining:a.remaining, consumedPct:a.consumedPct};
+  });
+  rows.sort(function(a,b){ return a.remaining - b.remaining; });
+  return rows;
+}
+var PRESETS = {
+  light:   {capacity:60, designLife:20, trucks:1800, esalPerTruck:2.2,
+            growth:4, elapsed:4, exponent:4, loads:[80,95,110,130],
+            shares:[85,10,4,1]},
+  typical: {capacity:75, designLife:20, trucks:2500, esalPerTruck:2.5,
+            growth:5, elapsed:6, exponent:4, loads:[80,95,110,130],
+            shares:[55,25,13,7]},
+  severe:  {capacity:90, designLife:20, trucks:3500, esalPerTruck:3.0,
+            growth:6, elapsed:8, exponent:4, loads:[80,95,110,130],
+            shares:[35,30,22,13]}
+};
+if (typeof module !== "undefined" && module.exports){
+  module.exports = {lef:lef, damageMultiplier:damageMultiplier,
+    classContributions:classContributions, annualEsal:annualEsal,
+    cumulativeEsal:cumulativeEsal, lifeToCapacity:lifeToCapacity,
+    analyse:analyse, scenarios:scenarios, sensitivity:sensitivity,
+    monteCarlo:monteCarlo, rankSegments:rankSegments, PRESETS:PRESETS};
+}
+
+/* ================= UI ================= */
+if (typeof document !== "undefined"){
+  var $ = function(id){ return document.getElementById(id); };
+  var CLASS_NAMES = SEGMENT_NAMES;
+
+  function buildClassRows(){
+    $("classRows").innerHTML = CLASS_NAMES.map(function(name,i){
+      return "<tr><td>" + name + "</td>" +
+        "<td><input type='number' id='load"+i+"' value='"+SEGMENT_LOADS[i]+"' min='10' step='5'></td>" +
+        "<td><input type='number' id='share"+i+"' value='"+PRESETS.typical.shares[i]+"' min='0' step='1'></td>" +
+        "<td id='lef"+i+"'>–</td><td id='dmg"+i+"'>–</td></tr>";
+    }).join("");
+  }
+  function num(id, fallback){
+    var v = parseFloat($(id).value);
+    return isFinite(v) ? v : fallback;
+  }
+  function readCase(){
+    return {
+      capacity: Math.max(0.1, num("capacity", 75)),
+      designLife: Math.max(0.1, num("designLife", 20)),
+      trucks: Math.max(0, num("trucks", 0)),
+      esalPerTruck: Math.max(0, num("esalPerTruck", 0)),
+      growth: Math.max(-50, num("growth", 0)),
+      elapsed: Math.max(0, num("elapsed", 0)),
+      exponent: Math.min(6, Math.max(0.5, num("exponent", 4))),
+      classes: CLASS_NAMES.map(function(name,i){
+        return {name:name,
+          load: Math.max(1, num("load"+i, SEGMENT_LOADS[i])),
+          share: Math.max(0, num("share"+i, 0))};
+      })
+    };
+  }
+  function fmt(v, d){
+    if (!isFinite(v)) return "∞";
+    return v.toLocaleString("en-US", {minimumFractionDigits:d||0,
+      maximumFractionDigits:d||0});
+  }
+  function setupCanvas(cv){
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth, h = parseInt(cv.getAttribute("height"), 10);
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {ctx:ctx, w:w, h:h};
+  }
+  function axes(ctx, w, h, pad, xMax, yMax, xLabel, yLabel){
+    ctx.strokeStyle = "#d8cba6"; ctx.fillStyle = "#5b6b5d";
+    ctx.font = "12px sans-serif"; ctx.lineWidth = 1;
+    for (var i = 0; i <= 4; i++){
+      var y = pad.t + (h - pad.t - pad.b) * i / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(fmt(yMax * (1 - i/4), yMax < 10 ? 1 : 0), pad.l - 6, y + 4);
+      var x = pad.l + (w - pad.l - pad.r) * i / 4;
+      ctx.textAlign = "center";
+      ctx.fillText(fmt(xMax * i / 4, xMax < 10 ? 1 : 0), x, h - pad.b + 16);
+    }
+    ctx.textAlign = "center"; ctx.fillText(xLabel, w/2, h - 4);
+    ctx.save(); ctx.translate(14, h/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText(yLabel, 0, 0); ctx.restore();
+  }
+  function drawCumulative(cs, r){
+    var s = setupCanvas($("chartCum")), ctx = s.ctx;
+    var pad = {l:56, r:14, t:12, b:38};
+    var xMax = Math.max(cs.designLife * 1.15,
+      Math.min(isFinite(r.lifeLegal) ? r.lifeLegal * 1.1 : 0, 60), cs.elapsed * 1.2, 10);
+    var yMax = cs.capacity * 1.18;
+    axes(ctx, s.w, s.h, pad, xMax, yMax, "Years in service", "Cumulative ESAL (millions)");
+    function X(t){ return pad.l + (s.w - pad.l - pad.r) * t / xMax; }
+    function Y(v){ return pad.t + (s.h - pad.t - pad.b) * (1 - v / yMax); }
+    var g = cs.growth / 100;
+    function curve(annual, color, width){
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+      for (var t = 0; t <= xMax; t += xMax / 120){
+        var v = cumulativeEsal(annual, g, t) / 1e6;
+        if (t === 0) ctx.moveTo(X(t), Y(Math.min(v, yMax)));
+        else ctx.lineTo(X(t), Y(Math.min(v, yMax)));
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([6,4]); ctx.strokeStyle = "#052e16"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(pad.l, Y(cs.capacity));
+    ctx.lineTo(s.w - pad.r, Y(cs.capacity)); ctx.stroke(); ctx.setLineDash([]);
+    curve(r.annualLegal, "#65a30d", 2.4);
+    curve(r.annualActual, "#b45309", 2.8);
+    if (isFinite(r.lifeActual) && r.lifeActual <= xMax){
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath(); ctx.arc(X(r.lifeActual), Y(cs.capacity), 5, 0, 7); ctx.fill();
+      ctx.font = "bold 12.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("life " + fmt(r.lifeActual,1) + " yr", X(r.lifeActual), Y(cs.capacity) - 12);
+    }
+    if (cs.elapsed > 0 && cs.elapsed <= xMax){
+      ctx.setLineDash([3,4]); ctx.strokeStyle = "#8a7a52"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(X(cs.elapsed), pad.t);
+      ctx.lineTo(X(cs.elapsed), s.h - pad.b); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#8a7a52"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("today", X(cs.elapsed), pad.t + 12);
+    }
+  }
+  function drawContrib(cs, r){
+    var s = setupCanvas($("chartContrib")), ctx = s.ctx;
+    var pad = {l:130, r:56, t:8, b:26};
+    var maxV = Math.max.apply(null, r.sharesNorm.concat(r.contributions)) * 100;
+    var rowH = (s.h - pad.t - pad.b) / cs.classes.length;
+    ctx.font = "13px sans-serif";
+    cs.classes.forEach(function(c,i){
+      var y = pad.t + i * rowH;
+      var sharePct = r.sharesNorm[i] * 100, dmgPct = r.contributions[i] * 100;
+      var bw = s.w - pad.l - pad.r;
+      ctx.fillStyle = "#1c2a1e"; ctx.textAlign = "right";
+      ctx.fillText(c.name, pad.l - 10, y + rowH/2 + 4);
+      ctx.fillStyle = "#d9e8c8";
+      ctx.fillRect(pad.l, y + 4, bw * sharePct / maxV, rowH/2 - 6);
+      ctx.fillStyle = i === 0 ? "#65a30d" : "#b45309";
+      ctx.fillRect(pad.l, y + rowH/2 + 2, bw * dmgPct / maxV, rowH/2 - 6);
+      ctx.fillStyle = "#5b6b5d"; ctx.textAlign = "left";
+      ctx.fillText(fmt(sharePct,0) + "% of trucks", pad.l + bw * sharePct / maxV + 6, y + rowH/2 - 2);
+      ctx.fillStyle = "#1c2a1e"; ctx.font = "bold 13px sans-serif";
+      ctx.fillText(fmt(dmgPct,0) + "% of damage", pad.l + bw * dmgPct / maxV + 6, y + rowH - 6);
+      ctx.font = "13px sans-serif";
+    });
+  }
+  function drawMc(cs, mc){
+    var s = setupCanvas($("chartMc")), ctx = s.ctx;
+    var pad = {l:46, r:14, t:14, b:38};
+    var lo = Math.floor(Math.min(mc.p10, cs.designLife) * 0.9);
+    var hi = Math.ceil(Math.max(mc.p90, cs.designLife) * 1.08);
+    if (hi - lo < 4) hi = lo + 4;
+    var bins = 28, counts = new Array(bins).fill(0);
+    mc.lives.forEach(function(v){
+      var idx = Math.floor((v - lo) / (hi - lo) * bins);
+      if (idx >= 0 && idx < bins) counts[idx]++;
+    });
+    var maxC = Math.max.apply(null, counts);
+    axes(ctx, s.w, s.h, pad, hi - lo, maxC, "Pavement life (years, offset +" + lo + ")", "Samples");
+    var bw = (s.w - pad.l - pad.r) / bins;
+    counts.forEach(function(cnt,i){
+      var mid = lo + (i + 0.5) * (hi - lo) / bins;
+      ctx.fillStyle = mid < cs.designLife ? "#d97706" : "#65a30d";
+      var bh = (s.h - pad.t - pad.b) * cnt / maxC;
+      ctx.fillRect(pad.l + i * bw + 1, s.h - pad.b - bh, bw - 2, bh);
+    });
+    function mark(value, label, color){
+      var x = pad.l + (s.w - pad.l - pad.r) * (value - lo) / (hi - lo);
+      if (x < pad.l || x > s.w - pad.r) return;
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([5,3]);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, s.h - pad.b); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = color;
+      ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(label, x, pad.t - 3 + 12);
+    }
+    mark(cs.designLife, "design " + fmt(cs.designLife,0) + " yr", "#052e16");
+    mark(mc.median, "median " + fmt(mc.median,1), "#9a3412");
+  }
+  function render(){
+    var cs = readCase();
+    var shareSum = cs.classes.reduce(function(s,c){return s+c.share;},0);
+    var warn = $("shareWarn");
+    if (shareSum <= 0){
+      warn.style.display = "block";
+      warn.textContent = "Axle shares sum to zero — enter at least one positive share.";
+      return;
+    }
+    if (Math.abs(shareSum - 100) > 0.01){
+      warn.style.display = "block";
+      warn.textContent = "Shares sum to " + fmt(shareSum,1) + "%, not 100% — " +
+        "they have been normalised for the calculation.";
+    } else warn.style.display = "none";
+
+    var r = analyse(cs);
+    cs.classes.forEach(function(c,i){
+      $("lef"+i).textContent = fmt(lef(c.load, cs.exponent), 2);
+      $("dmg"+i).textContent = fmt(r.contributions[i]*100, 1) + "%";
+    });
+
+    var verdict = $("verdict");
+    if (r.exceeded){
+      verdict.className = "verdict bad sans";
+      verdict.innerHTML = "<b>Capacity already exceeded.</b> After " + fmt(cs.elapsed,1) +
+        " years this traffic mix has consumed " + fmt(r.consumedPct,0) +
+        "% of the design capacity — rehabilitation is overdue on screening numbers.";
+    } else if (r.lifeActual < cs.designLife){
+      verdict.className = "verdict mid sans";
+      verdict.innerHTML = "<b>Overload cuts this pavement to " + fmt(r.lifeActual,1) +
+        " years</b> instead of " + fmt(r.lifeLegal,1) + " all-legal years (" +
+        fmt(cs.designLife,0) + "-year design life). " + fmt(r.remaining,1) +
+        " years remain at the current mix.";
+    } else {
+      verdict.className = "verdict good sans";
+      verdict.innerHTML = "<b>On track.</b> Even with this axle mix the pavement reaches " +
+        fmt(r.lifeActual,1) + " years, at or beyond the " + fmt(cs.designLife,0) +
+        "-year design life — though overload still costs " + fmt(r.lifeLost,1) + " years.";
+    }
+
+    $("kMult").textContent = "×" + fmt(r.multiplier, 2);
+    $("kLife").textContent = fmt(r.lifeActual, 1) + " yr";
+    $("kLifeSub").textContent = "all-legal: " + fmt(r.lifeLegal,1) + " yr · design: " +
+      fmt(cs.designLife,0) + " yr";
+    $("kLost").textContent = fmt(r.lifeLost, 1) + " yr";
+    $("kLostSub").textContent = fmt(r.lifeLostPct,0) + "% of the all-legal life";
+    $("kRemain").textContent = fmt(r.remaining, 1) + " yr";
+    $("kRemainSub").textContent = "after " + fmt(cs.elapsed,1) + " yr in service";
+    $("kConsumed").textContent = fmt(r.consumedPct, 0) + "%";
+    $("kConsumedSub").textContent = fmt(r.annualActual/1e6,2) + "M ESAL/yr actual vs " +
+      fmt(r.annualLegal/1e6,2) + "M legal";
+
+    var mc = monteCarlo(cs, 3000, 20261227);
+    $("kProb").textContent = fmt(mc.pBelow*100, 0) + "%";
+    $("kProbSub").textContent = "median life " + fmt(mc.median,1) + " yr";
+    $("mcText").innerHTML = "Median life <b>" + fmt(mc.median,1) + " yr</b> · P10 " +
+      fmt(mc.p10,1) + " yr · P90 " + fmt(mc.p90,1) + " yr · P(life &lt; " +
+      fmt(cs.designLife,0) + " yr design) = <b>" + fmt(mc.pBelow*100,1) + "%</b>";
+
+    $("scenarioRows").innerHTML = scenarios(cs).map(function(s){
+      return "<tr><td>" + s.name + "</td><td>×" + fmt(s.multiplier,2) + "</td><td>" +
+        fmt(s.life,1) + "</td><td>" + (s.gain > 0.005 ? "+" + fmt(s.gain,1) : "—") +
+        "</td><td>" + fmt(s.remaining,1) + "</td></tr>";
+    }).join("");
+
+    var sens = sensitivity(cs);
+    var lo = Math.min.apply(null, sens.map(function(s){
+      return Math.min(s.lifeLow, s.lifeHigh); }).concat([r.lifeActual]));
+    var hi = Math.max.apply(null, sens.map(function(s){
+      return Math.max(s.lifeLow, s.lifeHigh); }).concat([r.lifeActual]));
+    if (!isFinite(hi)) hi = lo + 10;
+    var span = Math.max(hi - lo, 0.1);
+    $("tornado").innerHTML = sens.map(function(s){
+      var a = Math.min(s.lifeLow, s.lifeHigh), b = Math.max(s.lifeLow, s.lifeHigh);
+      var left = 100 * (a - lo) / span, width = Math.max(100 * (b - a) / span, 1);
+      var base = 100 * (r.lifeActual - lo) / span;
+      return "<div class='tornado-row'><div>" + s.driver + "</div>" +
+        "<div class='track'><div class='bar' style='left:" + left + "%;width:" +
+        width + "%'></div><div class='base' style='left:" + base + "%'></div></div>" +
+        "<div>" + fmt(a,1) + "–" + fmt(b,1) + " yr</div></div>";
+    }).join("");
+
+    $("segmentRows").innerHTML = rankSegments().map(function(s){
+      var pill = s.consumedPct >= 100 ? "<span class='pill bad'>exceeded</span>"
+        : s.remaining < 2 ? "<span class='pill mid'>urgent</span>"
+        : s.remaining < 6 ? "<span class='pill mid'>plan soon</span>"
+        : "<span class='pill good'>ok</span>";
+      return "<tr><td>" + s.segment + "</td><td>×" + fmt(s.multiplier,2) +
+        "</td><td>" + fmt(s.life,1) + "</td><td>" + fmt(s.remaining,1) +
+        "</td><td>" + fmt(s.consumedPct,0) + "%</td><td>" + pill + "</td></tr>";
+    }).join("");
+
+    drawCumulative(cs, r);
+    drawContrib(cs, r);
+    drawMc(cs, mc);
+  }
+  function applyPreset(name){
+    var p = PRESETS[name];
+    $("capacity").value = p.capacity; $("designLife").value = p.designLife;
+    $("trucks").value = p.trucks; $("esalPerTruck").value = p.esalPerTruck;
+    $("growth").value = p.growth; $("elapsed").value = p.elapsed;
+    $("exponent").value = p.exponent;
+    p.loads.forEach(function(v,i){ $("load"+i).value = v; });
+    p.shares.forEach(function(v,i){ $("share"+i).value = v; });
+    document.querySelectorAll("button.preset").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-preset") === name);
+    });
+    render();
+  }
+  buildClassRows();
+  document.querySelectorAll("button.preset").forEach(function(b){
+    b.addEventListener("click", function(){ applyPreset(b.getAttribute("data-preset")); });
+  });
+  document.querySelectorAll("input").forEach(function(inp){
+    inp.addEventListener("input", function(){
+      document.querySelectorAll("button.preset").forEach(function(b){
+        b.classList.remove("active"); });
+      render();
+    });
+  });
+  window.addEventListener("resize", render);
+  render();
+}
+</script>
+</body>
+</html>
